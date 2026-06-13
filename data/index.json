@@ -1,0 +1,16 @@
+{
+ "regions": [
+  {
+   "id": "vestfold",
+   "name": "Vestfold",
+   "bbox": [
+    9.8414,
+    58.9677,
+    10.5735,
+    59.6503
+   ],
+   "count": 650,
+   "file": "vestfold.json"
+  }
+ ]
+}

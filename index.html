@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>Aktivo – alt du kan gjøre i nærheten</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14161a; --panel:#1d2026; --panel2:#262a31; --line:#33373f;
+  --text:#ecedef; --muted:#9aa0aa; --accent:#ff6b1a;
+}
+*{box-sizing:border-box; margin:0}
+html,body{height:100%}
+body{font-family:'Geist',system-ui,sans-serif; background:var(--bg); color:var(--text); overflow:hidden}
+button{font:inherit; color:inherit}
+#map{position:absolute; inset:0}
+.maplibregl-ctrl-attrib{font-size:10px; background:rgba(20,22,26,.7)!important; color:var(--muted)}
+.maplibregl-ctrl-attrib a{color:var(--muted)}
+.maplibregl-ctrl-top-right{top:64px}
+
+/* ---------- topplinje ---------- */
+header{position:absolute; top:0; left:0; right:0; z-index:7; display:flex; align-items:center; gap:10px;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background:linear-gradient(rgba(20,22,26,.95), rgba(20,22,26,0))}
+header h1{font-family:'Fraunces',serif; font-weight:650; font-size:21px; flex:0 0 auto}
+header h1 b{color:var(--accent); font-weight:650}
+#searchwrap{position:relative; flex:1 1 auto; max-width:420px}
+#search{width:100%; padding:9px 12px 9px 34px; border-radius:11px; border:1px solid var(--line);
+  background:var(--panel); color:var(--text); font-size:14px; outline:none}
+#search:focus{border-color:var(--accent)}
+#searchwrap::before{content:''; position:absolute; left:11px; top:50%; width:13px; height:13px;
+  transform:translateY(-54%); border:1.8px solid var(--muted); border-radius:50%}
+#searchwrap::after{content:''; position:absolute; left:21px; top:60%; width:6px; height:1.8px;
+  background:var(--muted); transform:rotate(45deg)}
+#results{position:absolute; top:calc(100% + 6px); left:0; right:0; background:var(--panel);
+  border:1px solid var(--line); border-radius:12px; overflow:hidden; display:none; box-shadow:0 12px 32px rgba(0,0,0,.5)}
+#results.open{display:block}
+#results button{display:flex; width:100%; gap:10px; align-items:center; padding:10px 12px;
+  background:none; border:none; border-bottom:1px solid var(--line); cursor:pointer; text-align:left}
+#results button:last-child{border-bottom:none}
+#results button:hover, #results button:focus-visible{background:var(--panel2); outline:none}
+#results .dot{width:8px; height:8px; border-radius:50%; flex:0 0 auto}
+#results .nm{font-size:14px; font-weight:500}
+#results .ty{font-size:12px; color:var(--muted)}
+#region{flex:0 0 auto; padding:9px 10px; border-radius:11px; border:1px solid var(--line);
+  background:var(--panel); color:var(--text); font-size:13px; max-width:140px}
+#counter{flex:0 0 auto; background:var(--panel); border:1px solid var(--line); border-radius:999px;
+  padding:7px 13px; font-size:13px; color:var(--muted); white-space:nowrap}
+#counter strong{color:var(--text); font-variant-numeric:tabular-nums}
+@media (max-width:560px){ #counter{display:none} header h1{font-size:19px} }
+
+/* ---------- filterchips + nær meg ---------- */
+nav{position:absolute; left:0; right:0; bottom:0; z-index:6;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  display:flex; gap:8px; overflow-x:auto; scrollbar-width:none;
+  background:linear-gradient(rgba(20,22,26,0), rgba(20,22,26,.92) 55%)}
+nav::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto; display:flex; align-items:center; gap:7px; padding:9px 14px; border-radius:999px;
+  background:var(--panel); border:1px solid var(--line); font-size:13.5px; font-weight:500;
+  cursor:pointer; user-select:none; transition:opacity .15s, border-color .15s}
+.chip .dot{width:9px; height:9px; border-radius:50%; background:var(--dot)}
+.chip.off{opacity:.42}
+.chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.chip.util{color:var(--muted)} .chip.util.on{color:var(--text); border-color:var(--accent)}
+.chip.near{background:var(--accent); border-color:var(--accent); color:#1a0d04; font-weight:600}
+
+/* ---------- paneler (detalj + nær meg) ---------- */
+.sheet{position:absolute; left:0; right:0; bottom:0; z-index:8; transform:translateY(110%);
+  transition:transform .25s ease; background:var(--panel); border-radius:18px 18px 0 0;
+  border:1px solid var(--line); border-bottom:none;
+  padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+  max-width:540px; margin:0 auto; box-shadow:0 -12px 40px rgba(0,0,0,.5); max-height:72vh; overflow-y:auto}
+.sheet.open{transform:translateY(0)}
+@media (prefers-reduced-motion: reduce){ .sheet{transition:none} }
+.sheet .grab{width:38px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 12px}
+.sheet .close{position:absolute; top:12px; right:14px; background:none; border:none; color:var(--muted);
+  font-size:22px; cursor:pointer; line-height:1; padding:4px}
+.sheet h2{font-family:'Fraunces',serif; font-weight:650; font-size:23px; margin:4px 0 2px; line-height:1.15}
+.sheet h3{font-family:'Fraunces',serif; font-weight:650; font-size:19px; margin-bottom:10px}
+.cat{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.06em}
+.cat .dot{width:8px; height:8px; border-radius:50%}
+.sub{color:var(--muted); font-size:14px}
+.rows{margin-top:12px; display:flex; flex-direction:column; gap:7px; font-size:14px}
+.rows div{color:var(--muted)} .rows span{color:var(--text)}
+.actions{display:flex; gap:8px; margin-top:15px; flex-wrap:wrap}
+.actions a{flex:1 1 auto; text-align:center; padding:11px 14px; border-radius:12px; font-size:14px;
+  font-weight:600; text-decoration:none; background:var(--panel2); color:var(--text); border:1px solid var(--line)}
+.actions a.primary{background:var(--accent); border-color:var(--accent); color:#1a0d04}
+#nearlist{display:flex; flex-direction:column}
+#nearlist button{display:flex; gap:10px; align-items:center; padding:11px 4px; background:none; border:none;
+  border-bottom:1px solid var(--line); cursor:pointer; text-align:left}
+#nearlist button:last-child{border-bottom:none}
+#nearlist .dot{width:8px; height:8px; border-radius:50%; flex:0 0 auto}
+#nearlist .nm{font-size:14.5px; font-weight:500}
+#nearlist .ty{font-size:12.5px; color:var(--muted)}
+#nearlist .di{margin-left:auto; font-size:13px; color:var(--accent); font-variant-numeric:tabular-nums; flex:0 0 auto}
+
+#toast{position:absolute; top:70px; left:50%; transform:translateX(-50%); z-index:9; background:var(--panel);
+  border:1px solid var(--line); border-radius:10px; padding:9px 16px; font-size:13.5px; color:var(--text);
+  opacity:0; pointer-events:none; transition:opacity .2s}
+#toast.show{opacity:1}
+
+/* ---------- Oppdag-fane ---------- */
+#discover{position:absolute; inset:0; z-index:4; background:var(--bg); overflow-y:auto;
+  padding:calc(60px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom)); display:none}
+#discover.active{display:block}
+#map-view{position:absolute; inset:0; display:none}
+#map-view.active{display:block}
+.disc-hero{margin:4px 2px 18px}
+.disc-hero h2{font-family:'Fraunces',serif; font-weight:650; font-size:26px; line-height:1.12; margin-bottom:4px}
+.disc-hero p{color:var(--muted); font-size:14px}
+.disc-loc{display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:8px 13px;
+  background:var(--panel); border:1px solid var(--line); border-radius:999px; font-size:13px; cursor:pointer}
+.disc-loc .pin{width:8px; height:8px; border-radius:50%; background:var(--accent)}
+.sec-title{font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted);
+  margin:22px 2px 11px; display:flex; align-items:center; gap:8px}
+.sec-title::after{content:''; flex:1; height:1px; background:var(--line)}
+
+.gem-grid{display:grid; grid-template-columns:1fr 1fr; gap:11px}
+@media (min-width:620px){ .gem-grid{grid-template-columns:1fr 1fr 1fr} }
+.gem{position:relative; border-radius:16px; padding:15px 14px 13px; min-height:128px; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel); overflow:hidden; display:flex; flex-direction:column;
+  transition:transform .12s ease, border-color .12s}
+.gem:active{transform:scale(.98)}
+.gem:hover{border-color:var(--gemc)}
+.gem .glow{position:absolute; inset:0; opacity:.14; background:radial-gradient(120% 90% at 80% 0%, var(--gemc), transparent 65%)}
+.gem .ico{font-size:22px; line-height:1; margin-bottom:auto; position:relative; z-index:1}
+.gem .ty{position:relative; z-index:1; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--gemc); font-weight:600; margin-bottom:3px}
+.gem .nm{position:relative; z-index:1; font-family:'Fraunces',serif; font-weight:650; font-size:16.5px; line-height:1.16}
+.gem .di{position:relative; z-index:1; margin-top:7px; font-size:12.5px; color:var(--muted)}
+
+.grp-row{display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; margin:0 -16px; padding-left:16px; padding-right:16px}
+.grp-row::-webkit-scrollbar{display:none}
+.grp{flex:0 0 auto; width:140px; border-radius:14px; padding:13px; cursor:pointer;
+  background:var(--panel); border:1px solid var(--line); transition:border-color .12s}
+.grp:hover{border-color:var(--grpc)}
+.grp .ico{font-size:20px; margin-bottom:8px}
+.grp .nm{font-size:14px; font-weight:600; line-height:1.2}
+.grp .mt{font-size:12px; color:var(--muted); margin-top:5px}
+.grp .mt b{color:var(--grpc); font-variant-numeric:tabular-nums}
+
+#disc-empty{text-align:center; color:var(--muted); padding:50px 20px; font-size:14.5px; line-height:1.5}
+#disc-empty button{margin-top:14px; padding:11px 18px; border-radius:12px; border:1px solid var(--accent);
+  background:var(--accent); color:#1a0d04; font-weight:600; cursor:pointer}
+
+/* ---------- bunnmeny ---------- */
+#tabbar{position:absolute; left:0; right:0; bottom:0; z-index:10; display:flex;
+  background:var(--panel); border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+#tabbar button{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 0 8px;
+  background:none; border:none; cursor:pointer; color:var(--muted); font-size:11px; font-weight:500}
+#tabbar button.active{color:var(--accent)}
+#tabbar .tb-ico{font-size:19px; line-height:1}
+/* skjul kart-UI når kartfanen ikke er aktiv */
+body.tab-discover header, body.tab-discover nav#chips{display:none}
+
+/* ---------- byvelger ---------- */
+#citypicker .cp-gps{width:100%; padding:12px; border-radius:12px; border:1px solid var(--accent);
+  background:var(--accent); color:#1a0d04; font-weight:600; font-size:14px; cursor:pointer; margin-bottom:14px}
+#citypicker .cp-list{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+#citypicker .cp-item{padding:12px; border-radius:11px; border:1px solid var(--line); background:var(--panel2);
+  color:var(--text); font-size:14px; font-weight:500; cursor:pointer; text-align:left}
+#citypicker .cp-item:hover, #citypicker .cp-item:focus-visible{border-color:var(--accent); outline:none}
+</style>
+</head>
+<body class="tab-discover">
+
+<section id="discover" class="active">
+  <div class="disc-hero">
+    <h2>Hva har du lyst til å gjøre?</h2>
+    <p>Skjulte perler og aktiviteter i nærheten din.</p>
+    <button class="disc-loc" id="disc-loc"><span class="pin"></span><span id="disc-loc-txt">Bruk min posisjon</span></button>
+  </div>
+  <div id="disc-body"></div>
+</section>
+
+<div id="map-view">
+<div id="map"></div>
+
+<header>
+  <h1>Aktiv<b>o</b></h1>
+  <div id="searchwrap">
+    <input id="search" type="search" placeholder="Søk: cricket, klatring, bowling …" autocomplete="off"
+           aria-label="Søk etter aktivitet eller sted">
+    <div id="results" role="listbox"></div>
+  </div>
+  <select id="region" aria-label="Velg fylke"></select>
+  <div id="counter"><strong id="n">0</strong> steder</div>
+</header>
+
+<nav id="chips" aria-label="Kategorifilter"></nav>
+</div><!-- /map-view -->
+
+<section id="sheet" class="sheet" role="dialog" aria-label="Stedsinformasjon">
+  <div class="grab"></div>
+  <button class="close" aria-label="Lukk">×</button>
+  <div class="cat"><span class="dot" id="s-dot"></span><span id="s-cat"></span></div>
+  <h2 id="s-name"></h2>
+  <div class="sub" id="s-type"></div>
+  <div class="rows" id="s-rows"></div>
+  <div class="actions" id="s-actions"></div>
+</section>
+
+<section id="near" class="sheet" role="dialog" aria-label="Nær meg">
+  <div class="grab"></div>
+  <button class="close" aria-label="Lukk">×</button>
+  <h3>Nær deg</h3>
+  <div id="nearlist"></div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<nav id="tabbar" aria-label="Hovedmeny">
+  <button id="tab-discover" class="active" aria-label="Oppdag"><span class="tb-ico">✦</span>Oppdag</button>
+  <button id="tab-map" aria-label="Kart"><span class="tb-ico">◍</span>Kart</button>
+</nav>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
