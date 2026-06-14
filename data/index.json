@@ -1,16 +1,184 @@
 {
  "regions": [
   {
+   "id": "agder",
+   "name": "Agder",
+   "bbox": [
+    1.7137,
+    36.4551,
+    9.2916,
+    59.58
+   ],
+   "count": 1111,
+   "file": "agder.json"
+  },
+  {
+   "id": "akershus",
+   "name": "Akershus",
+   "bbox": [
+    -0.0115,
+    32.864,
+    11.812,
+    60.5139
+   ],
+   "count": 1768,
+   "file": "akershus.json"
+  },
+  {
+   "id": "buskerud",
+   "name": "Buskerud",
+   "bbox": [
+    6.5011,
+    -1.5153,
+    35.8587,
+    60.9792
+   ],
+   "count": 1072,
+   "file": "buskerud.json"
+  },
+  {
+   "id": "finnmark",
+   "name": "Finnmark",
+   "bbox": [
+    8.4312,
+    24.2293,
+    31.1198,
+    71.112
+   ],
+   "count": 377,
+   "file": "finnmark.json"
+  },
+  {
+   "id": "innlandet",
+   "name": "Innlandet",
+   "bbox": [
+    4.1255,
+    35.776,
+    12.8133,
+    62.5981
+   ],
+   "count": 1523,
+   "file": "innlandet.json"
+  },
+  {
+   "id": "more-og-romsdal",
+   "name": "Møre og Romsdal",
+   "bbox": [
+    3.7602,
+    -2.2887,
+    103.9158,
+    63.4674
+   ],
+   "count": 1241,
+   "file": "more-og-romsdal.json"
+  },
+  {
+   "id": "nordland",
+   "name": "Nordland",
+   "bbox": [
+    5.4794,
+    36.5776,
+    18.0728,
+    69.3236
+   ],
+   "count": 1348,
+   "file": "nordland.json"
+  },
+  {
+   "id": "oslo",
+   "name": "Oslo",
+   "bbox": [
+    2.0959,
+    9.8034,
+    56.4234,
+    60.0476
+   ],
+   "count": 1320,
+   "file": "oslo.json"
+  },
+  {
+   "id": "rogaland",
+   "name": "Rogaland",
+   "bbox": [
+    -57.6363,
+    -25.6495,
+    58.5195,
+    59.7369
+   ],
+   "count": 3918,
+   "file": "rogaland.json"
+  },
+  {
+   "id": "telemark",
+   "name": "Telemark",
+   "bbox": [
+    6.5652,
+    34.8846,
+    9.8087,
+    60.1525
+   ],
+   "count": 648,
+   "file": "telemark.json"
+  },
+  {
+   "id": "troms",
+   "name": "Troms",
+   "bbox": [
+    5.9808,
+    32.9,
+    22.1705,
+    70.2431
+   ],
+   "count": 721,
+   "file": "troms.json"
+  },
+  {
+   "id": "trondelag",
+   "name": "Trøndelag",
+   "bbox": [
+    0.9275,
+    20.4258,
+    13.8925,
+    65.0947
+   ],
+   "count": 1333,
+   "file": "trondelag.json"
+  },
+  {
    "id": "vestfold",
    "name": "Vestfold",
    "bbox": [
-    9.8414,
-    58.9677,
+    6.6568,
+    32.3743,
     10.5735,
     59.6503
    ],
-   "count": 650,
+   "count": 812,
    "file": "vestfold.json"
+  },
+  {
+   "id": "vestland",
+   "name": "Vestland",
+   "bbox": [
+    -1.5247,
+    -0.6211,
+    34.9991,
+    62.1867
+   ],
+   "count": 1940,
+   "file": "vestland.json"
+  },
+  {
+   "id": "ostfold",
+   "name": "Østfold",
+   "bbox": [
+    -0.9047,
+    35.4873,
+    11.7473,
+    59.736
+   ],
+   "count": 1085,
+   "file": "ostfold.json"
   }
  ]
 }
