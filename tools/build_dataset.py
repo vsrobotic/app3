@@ -37,6 +37,30 @@ OUTDOOR = {'disc_golf','skateboard','kitesurfing','free_flying','equestrian','ho
 INDOOR_LEISURE = {'bowling_alley','escape_game','trampoline_park','ice_rink','water_park',
                   'fitness_centre','dance','miniature_golf','amusement_arcade'}
 
+# Samme grove Norge-polygon som i core.js (NORWAY_POLY) – sikkerhetsnett som
+# kaster alt utenfor Fastlands-Norge, uansett hva Overpass-spørringen slapp inn.
+NORWAY_POLY = [
+    (6.6, 57.7), (8.5, 57.9), (10.3, 58.55), (10.9, 58.75), (11.25, 59.0),
+    (11.55, 59.12), (11.95, 59.9), (12.9, 61.0), (12.3, 62.3), (12.1, 63.6),
+    (14.2, 64.1), (14.35, 65.1), (14.6, 66.2), (16.1, 67.0), (17.3, 68.0),
+    (18.2, 68.5), (20.6, 69.05), (22.0, 68.7), (23.7, 68.6), (25.6, 68.55),
+    (29.0, 69.0), (30.9, 69.5), (31.5, 69.9), (31.4, 70.6), (27.0, 71.4),
+    (24.0, 71.5), (19.0, 70.8), (15.5, 69.6), (12.0, 68.2), (10.8, 66.8),
+    (9.5, 65.0), (6.8, 63.3), (4.6, 62.1), (4.0, 61.5), (4.3, 59.5), (5.0, 58.3),
+]
+
+def in_norway(lat, lon):
+    if not (57.6 <= lat <= 71.6 and 4.0 <= lon <= 31.6):
+        return False
+    inside = False
+    j = len(NORWAY_POLY) - 1
+    for i in range(len(NORWAY_POLY)):
+        xi, yi = NORWAY_POLY[i]; xj, yj = NORWAY_POLY[j]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
 def coord(f):
     g = f['geometry']
     if g['type'] == 'Point': return g['coordinates']
@@ -88,10 +112,14 @@ GENERIC_NAMES = {'småbåtshavn','slip','ballbinge','grusbane','svømmehall','mi
 def build_region(path, rid):
     feats = json.load(open(path, encoding='utf-8'))['features']
     cands = []
+    dropped_abroad = 0
     for f in feats:
         p = f.get('properties', {})
         if is_fragment(p): continue
         lon, lat = coord(f)
+        if not in_norway(lat, lon):
+            dropped_abroad += 1
+            continue
         name = p.get('name')
         cands.append({
             'name': name, 'category': categorize(p),
@@ -129,7 +157,8 @@ def build_region(path, rid):
               'count': len(venues), 'file': rid + '.json'}
     json.dump({'region': region, 'venues': venues},
               open(os.path.join(DATA, region['file']), 'w', encoding='utf-8'), ensure_ascii=False)
-    print(f"  {region['name']:20s} {len(feats):5d} rå -> {len(venues):4d} steder "
+    abroad = f", {dropped_abroad} utenfor Norge forkastet" if dropped_abroad else ""
+    print(f"  {region['name']:20s} {len(feats):5d} rå -> {len(venues):4d} steder{abroad} "
           f"(god {sum(v['quality']=='god' for v in venues)}, "
           f"middels {sum(v['quality']=='middels' for v in venues)}, "
           f"svak {sum(v['quality']=='svak' for v in venues)})")

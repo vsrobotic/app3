@@ -46,6 +46,24 @@
     return (s || '').toLowerCase().trim();
   }
 
+  /* HTML-escaping for all OSM-data som skal inn i innerHTML.
+     Navn, operatører, åpningstider osv. er brukergenerert innhold fra
+     OpenStreetMap og kan inneholde markup – aldri interpoler dem rått. */
+  const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
+  }
+
+  /* Godtar kun http/https-lenker fra OSM (blokkerer javascript:, data: osv.).
+     Returnerer null hvis URL-en ikke kan brukes trygt som href. */
+  function safeUrl(u) {
+    if (!u) return null;
+    const s = String(u).trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[a-z0-9æøå][a-z0-9æøå.-]*\.[a-z]{2,}(\/|$)/i.test(s)) return 'https://' + s;
+    return null;
+  }
+
   /* Forhåndsberegnet søkenøkkel per venue – kalles én gang ved lasting. */
   function searchKey(v) {
     return norm([v.name, typeLabel(v.type), v.type, v.operator].filter(Boolean).join(' '));
@@ -54,15 +72,16 @@
   function searchVenues(venues, query, limit) {
     const q = norm(query);
     if (q.length < 2) return [];
+    const lim = limit || 8;
     const starts = [], contains = [];
     for (const v of venues) {
       const k = v._key || (v._key = searchKey(v));
       const i = k.indexOf(q);
       if (i === 0) starts.push(v);
       else if (i > 0) contains.push(v);
-      if (starts.length >= limit) break;
+      if (starts.length >= lim) break;
     }
-    return starts.concat(contains).slice(0, limit || 8);
+    return starts.concat(contains).slice(0, lim);
   }
 
   function haversineM(lat1, lon1, lat2, lon2) {
@@ -73,14 +92,29 @@
     return 2 * R * Math.asin(Math.sqrt(a));
   }
 
+  /* Rangering på ekvirektangulær distanse² (to mult per venue – ingen trig
+     eller sqrt), med avgrenset topp-N-innsetting i stedet for å sortere hele
+     datasettet. Eksakt haversine beregnes kun for de N som returneres, så
+     viste avstander er alltid presise. ~1 ms over hele Norge (16k+ steder). */
   function nearest(venues, lat, lon, filterFn, n) {
-    const out = [];
+    const N = n || 15;
+    const cosLat = Math.cos(lat * Math.PI / 180);
+    const dist2 = [], best = [];               // parallelt sortert, stigende
+    let worst = Infinity;
     for (const v of venues) {
       if (filterFn && !filterFn(v)) continue;
-      out.push([haversineM(lat, lon, v.lat, v.lon), v]);
+      const dx = (v.lon - lon) * cosLat, dy = v.lat - lat;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= worst) continue;
+      let lo = 0, hi = best.length;            // binærsøk etter innsettingspunkt
+      while (lo < hi) { const mid = (lo + hi) >> 1; d2 < dist2[mid] ? hi = mid : lo = mid + 1; }
+      dist2.splice(lo, 0, d2); best.splice(lo, 0, v);
+      if (best.length > N) { dist2.pop(); best.pop(); }
+      if (best.length === N) worst = dist2[N - 1];
     }
-    out.sort((a, b) => a[0] - b[0]);
-    return out.slice(0, n || 15).map(([d, v]) => ({ dist: d, venue: v }));
+    return best
+      .map(v => ({ dist: haversineM(lat, lon, v.lat, v.lon), venue: v }))
+      .sort((a, b) => a.dist - b.dist);
   }
 
   function fmtDist(m) {
@@ -125,11 +159,14 @@
     const counts = {};
     for (const v of venues) counts[v.type] = (counts[v.type] || 0) + 1;
 
-    // alt innen rekkevidde, med avstand
+    // alt innen rekkevidde, med avstand (ekvirektangulær: <0,3 % avvik på
+    // 70 km – godt nok for feed-rangering og "x km unna"-tekst)
+    const rad = Math.PI / 180, cosLat = Math.cos(lat * rad), degM = 6371000 * rad;
     const near = [];
     for (const v of venues) {
       if (v.quality === 'svak') continue;     // perler trenger navn
-      const d = haversineM(lat, lon, v.lat, v.lon);
+      const dx = (v.lon - lon) * cosLat, dy = v.lat - lat;
+      const d = Math.sqrt(dx * dx + dy * dy) * degM;
       if (d <= maxM) near.push({ v, d });
     }
     near.sort((a, b) => a.d - b.d);
@@ -166,12 +203,33 @@
   }
 
   /* ---------- posisjon ---------- */
-  // Grov avgrensning av Fastlands-Norge (inkl. litt slingringsmonn).
-  const NORWAY_BBOX = [4.0, 57.6, 31.5, 71.5];
+  // Grovt omriss av Fastlands-Norge [lon, lat]: raus havbuffer langs kysten,
+  // men tett nok på landegrensene til å avvise Stockholm, Göteborg, Kiruna,
+  // Rovaniemi osv. – som den gamle bboksen slapp gjennom. Grensetraktene har
+  // bevisst litt slingringsmonn (villmark, ikke byer).
+  const NORWAY_POLY = [
+    [6.6, 57.7], [8.5, 57.9], [10.3, 58.55], [10.9, 58.75], [11.25, 59.0],
+    [11.55, 59.12], [11.95, 59.9], [12.9, 61.0], [12.3, 62.3], [12.1, 63.6],
+    [14.2, 64.1], [14.35, 65.1], [14.6, 66.2], [16.1, 67.0], [17.3, 68.0],
+    [18.2, 68.5], [20.6, 69.05], [22.0, 68.7], [23.7, 68.6], [25.6, 68.55],
+    [29.0, 69.0], [30.9, 69.5], [31.5, 69.9], [31.4, 70.6], [27.0, 71.4],
+    [24.0, 71.5], [19.0, 70.8], [15.5, 69.6], [12.0, 68.2], [10.8, 66.8],
+    [9.5, 65.0], [6.8, 63.3], [4.6, 62.1], [4.0, 61.5], [4.3, 59.5], [5.0, 58.3]
+  ];
+  const NORWAY_BBOX = [4.0, 57.6, 31.6, 71.6];   // rask forhåndssjekk
 
   function inNorway(lat, lon) {
-    return lon >= NORWAY_BBOX[0] && lon <= NORWAY_BBOX[2] &&
-           lat >= NORWAY_BBOX[1] && lat <= NORWAY_BBOX[3];
+    if (typeof lat !== 'number' || typeof lon !== 'number' ||
+        lon < NORWAY_BBOX[0] || lon > NORWAY_BBOX[2] ||
+        lat < NORWAY_BBOX[1] || lat > NORWAY_BBOX[3]) return false;
+    let inside = false;                          // ray casting mot polygonet
+    for (let i = 0, j = NORWAY_POLY.length - 1; i < NORWAY_POLY.length; j = i++) {
+      const xi = NORWAY_POLY[i][0], yi = NORWAY_POLY[i][1];
+      const xj = NORWAY_POLY[j][0], yj = NORWAY_POLY[j][1];
+      if ((yi > lat) !== (yj > lat) &&
+          lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
   }
 
   // Større byer for manuelt valg (navn, lat, lon, fylkes-id for datalasting).
@@ -196,8 +254,8 @@
     { name: 'Alta',        lat: 69.9689, lon: 23.2716, region: 'finnmark' },
   ];
 
-  return { TYPE_NO, CATS, typeLabel, norm, searchKey, searchVenues,
+  return { TYPE_NO, CATS, typeLabel, norm, esc, safeUrl, searchKey, searchVenues,
            haversineM, nearest, fmtDist, bboxIntersects, regionsForView,
            RARITY_BOOST, COMMON_TYPES, buildFeed,
-           NORWAY_BBOX, inNorway, CITIES };
+           NORWAY_BBOX, NORWAY_POLY, inNorway, CITIES };
 });

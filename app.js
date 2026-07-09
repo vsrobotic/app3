@@ -1,6 +1,7 @@
 /* Aktivo app – kart og UI. All ren logikk bor i core.js. */
 'use strict';
 const C = AktivoCore;
+const esc = C.esc;   // all OSM-tekst escapes før innerHTML
 
 const state = {
   cats: new Set(Object.keys(C.CATS).filter(c => c !== 'båtliv' && c !== 'annet')),
@@ -37,7 +38,7 @@ async function loadIndex(){
   }catch(e){ toast('Klarte ikke å laste regionoversikten.'); state.regions=[]; }
   const sel = $('region');
   sel.innerHTML = '<option value="">Hopp til fylke…</option>' +
-    state.regions.map(r => `<option value="${r.id}">${r.name} (${r.count})</option>`).join('');
+    state.regions.map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${r.count})</option>`).join('');
 }
 
 async function loadRegion(id, fly){
@@ -47,7 +48,10 @@ async function loadRegion(id, fly){
   try{
     const resp = await fetch('data/' + r.file);
     const d = await resp.json();
-    for (const v of d.venues){ v._i = state.venues.length; v._key = C.searchKey(v); state.venues.push(v); }
+    for (const v of d.venues){
+      if (!C.inNorway(v.lat, v.lon)) continue;   // forsvar i dybden mot skitne data
+      v._i = state.venues.length; v._key = C.searchKey(v); state.venues.push(v);
+    }
     refresh();
     if (fly) fitRegion(r);
   }catch(e){ state.loaded.delete(id); toast('Klarte ikke å laste ' + r.name + '.'); }
@@ -160,8 +164,8 @@ searchEl.addEventListener('input', () => {
       const b = document.createElement('button');
       b.setAttribute('role','option');
       b.innerHTML = `<span class="dot" style="background:${c.color}"></span>
-        <span><div class="nm">${v.name || C.typeLabel(v.type)}</div>
-        <div class="ty">${C.typeLabel(v.type)}</div></span>`;
+        <span><div class="nm">${esc(v.name || C.typeLabel(v.type))}</div>
+        <div class="ty">${esc(C.typeLabel(v.type))}</div></span>`;
       b.onclick = () => { resEl.classList.remove('open'); searchEl.value = '';
         map.easeTo({center:[v.lon, v.lat], zoom:14, offset:[0,-90]}); openSheet(v); };
       resEl.appendChild(b);
@@ -187,8 +191,8 @@ function openSheet(v){
   $('s-name').textContent = v.name || C.typeLabel(v.type);
   $('s-type').textContent = C.typeLabel(v.type) + (v.private ? ' · privat' : '');
   const rows = $('s-rows'); rows.innerHTML = '';
-  if (v.operator) rows.insertAdjacentHTML('beforeend', `<div>Drives av <span>${v.operator}</span></div>`);
-  if (v.opening_hours) rows.insertAdjacentHTML('beforeend', `<div>Åpningstider: <span>${v.opening_hours}</span></div>`);
+  if (v.operator) rows.insertAdjacentHTML('beforeend', `<div>Drives av <span>${esc(v.operator)}</span></div>`);
+  if (v.opening_hours) rows.insertAdjacentHTML('beforeend', `<div>Åpningstider: <span>${esc(v.opening_hours)}</span></div>`);
   if (state.userPos) rows.insertAdjacentHTML('beforeend',
     `<div>Avstand: <span>${C.fmtDist(C.haversineM(state.userPos.lat, state.userPos.lon, v.lat, v.lon))}</span></div>`);
   if (!v.operator && !v.opening_hours) rows.insertAdjacentHTML('beforeend',
@@ -196,12 +200,14 @@ function openSheet(v){
   const acts = $('s-actions'); acts.innerHTML = '';
   acts.insertAdjacentHTML('beforeend',
     `<a class="primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lon}">Veibeskrivelse</a>`);
-  if (v.website){
-    const url = v.website.startsWith('http') ? v.website : 'https://' + v.website;
-    acts.insertAdjacentHTML('beforeend', `<a target="_blank" rel="noopener" href="${url}">Nettside</a>`);
+  const url = C.safeUrl(v.website);   // kun http/https – aldri javascript:-lenker fra OSM
+  if (url) acts.insertAdjacentHTML('beforeend', `<a target="_blank" rel="noopener" href="${esc(url)}">Nettside</a>`);
+  if (v.phone){
+    const tel = String(v.phone).replace(/[^\d+]/g, '');
+    if (tel) acts.insertAdjacentHTML('beforeend', `<a href="tel:${esc(tel)}">Ring</a>`);
   }
-  if (v.phone) acts.insertAdjacentHTML('beforeend', `<a href="tel:${v.phone.replace(/\s/g,'')}">Ring</a>`);
-  if (v.email) acts.insertAdjacentHTML('beforeend', `<a href="mailto:${v.email}">E-post</a>`);
+  if (v.email && /^[^\s@<>"']+@[^\s@<>"']+$/.test(v.email))
+    acts.insertAdjacentHTML('beforeend', `<a href="mailto:${esc(v.email)}">E-post</a>`);
   $('sheet').classList.add('open');
   map.easeTo({center:[v.lon, v.lat], offset:[0,-110]});
 }
@@ -215,8 +221,8 @@ function renderNear(){
     const c = C.CATS[v.category] || C.CATS.annet;
     const b = document.createElement('button');
     b.innerHTML = `<span class="dot" style="background:${c.color}"></span>
-      <span><div class="nm">${v.name || C.typeLabel(v.type)}</div>
-      <div class="ty">${C.typeLabel(v.type)}</div></span>
+      <span><div class="nm">${esc(v.name || C.typeLabel(v.type))}</div>
+      <div class="ty">${esc(C.typeLabel(v.type))}</div></span>
       <span class="di">${C.fmtDist(dist)}</span>`;
     b.onclick = () => openSheet(v);
     list.appendChild(b);
@@ -272,8 +278,8 @@ function buildDiscover(){
       html += `<button class="gem" data-i="${v._i}" style="--gemc:${c.color}">
         <span class="glow"></span>
         <span class="ico">${icon(v.type)}</span>
-        <span class="ty">${C.typeLabel(v.type)}</span>
-        <span class="nm">${v.name || C.typeLabel(v.type)}</span>
+        <span class="ty">${esc(C.typeLabel(v.type))}</span>
+        <span class="nm">${esc(v.name || C.typeLabel(v.type))}</span>
         <span class="di">${C.fmtDist(g.dist)} unna</span>
       </button>`;
     }
@@ -283,9 +289,9 @@ function buildDiscover(){
     html += `<div class="sec-title">Mer i området</div><div class="grp-row">`;
     for (const g of feed.groups.slice(0, 12)){
       const c = C.CATS[g.category] || C.CATS.annet;
-      html += `<button class="grp" data-type="${g.type}" style="--grpc:${c.color}">
+      html += `<button class="grp" data-type="${esc(g.type)}" style="--grpc:${c.color}">
         <div class="ico">${icon(g.type)}</div>
-        <div class="nm">${C.typeLabel(g.type)}</div>
+        <div class="nm">${esc(C.typeLabel(g.type))}</div>
         <div class="mt"><b>${g.count}</b> i nærheten · fra ${C.fmtDist(g.nearest)}</div>
       </button>`;
     }

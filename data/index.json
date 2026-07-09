@@ -4,180 +4,180 @@
    "id": "agder",
    "name": "Agder",
    "bbox": [
-    1.7137,
-    36.4551,
+    6.4601,
+    57.9906,
     9.2916,
     59.58
    ],
-   "count": 1111,
+   "count": 988,
    "file": "agder.json"
   },
   {
    "id": "akershus",
    "name": "Akershus",
    "bbox": [
-    -0.0115,
-    32.864,
+    10.317,
+    59.484,
     11.812,
     60.5139
    ],
-   "count": 1768,
+   "count": 1704,
    "file": "akershus.json"
   },
   {
    "id": "buskerud",
    "name": "Buskerud",
    "bbox": [
-    6.5011,
-    -1.5153,
-    35.8587,
+    7.7075,
+    59.4698,
+    10.4144,
     60.9792
    ],
-   "count": 1072,
+   "count": 1000,
    "file": "buskerud.json"
   },
   {
    "id": "finnmark",
    "name": "Finnmark",
    "bbox": [
-    8.4312,
-    24.2293,
+    21.5684,
+    69.0061,
     31.1198,
     71.112
    ],
-   "count": 377,
+   "count": 358,
    "file": "finnmark.json"
   },
   {
    "id": "innlandet",
    "name": "Innlandet",
    "bbox": [
-    4.1255,
-    35.776,
-    12.8133,
+    7.6304,
+    60.1269,
+    12.5307,
     62.5981
    ],
-   "count": 1523,
+   "count": 1409,
    "file": "innlandet.json"
   },
   {
    "id": "more-og-romsdal",
    "name": "Møre og Romsdal",
    "bbox": [
-    3.7602,
-    -2.2887,
-    103.9158,
+    5.37,
+    61.9688,
+    9.1499,
     63.4674
    ],
-   "count": 1241,
+   "count": 987,
    "file": "more-og-romsdal.json"
   },
   {
    "id": "nordland",
    "name": "Nordland",
    "bbox": [
-    5.4794,
-    36.5776,
+    11.8153,
+    65.0825,
     18.0728,
     69.3236
    ],
-   "count": 1348,
+   "count": 1193,
    "file": "nordland.json"
   },
   {
    "id": "oslo",
    "name": "Oslo",
    "bbox": [
-    2.0959,
-    9.8034,
-    56.4234,
+    10.6015,
+    59.8195,
+    10.9457,
     60.0476
    ],
-   "count": 1320,
+   "count": 1108,
    "file": "oslo.json"
   },
   {
    "id": "rogaland",
    "name": "Rogaland",
    "bbox": [
-    -57.6363,
-    -25.6495,
-    58.5195,
+    4.8864,
+    58.3206,
+    6.8091,
     59.7369
    ],
-   "count": 3918,
+   "count": 1766,
    "file": "rogaland.json"
   },
   {
    "id": "telemark",
    "name": "Telemark",
    "bbox": [
-    6.5652,
-    34.8846,
+    7.1919,
+    58.7781,
     9.8087,
     60.1525
    ],
-   "count": 648,
+   "count": 576,
    "file": "telemark.json"
   },
   {
    "id": "troms",
    "name": "Troms",
    "bbox": [
-    5.9808,
-    32.9,
+    15.6987,
+    68.4561,
     22.1705,
     70.2431
    ],
-   "count": 721,
+   "count": 689,
    "file": "troms.json"
   },
   {
    "id": "trondelag",
    "name": "Trøndelag",
    "bbox": [
-    0.9275,
-    20.4258,
+    8.264,
+    62.4159,
     13.8925,
     65.0947
    ],
-   "count": 1333,
+   "count": 1312,
    "file": "trondelag.json"
   },
   {
    "id": "vestfold",
    "name": "Vestfold",
    "bbox": [
-    6.6568,
-    32.3743,
+    9.8414,
+    58.9677,
     10.5735,
     59.6503
    ],
-   "count": 812,
+   "count": 650,
    "file": "vestfold.json"
   },
   {
    "id": "vestland",
    "name": "Vestland",
    "bbox": [
-    -1.5247,
-    -0.6211,
-    34.9991,
+    4.6334,
+    59.4916,
+    8.1239,
     62.1867
    ],
-   "count": 1940,
+   "count": 1867,
    "file": "vestland.json"
   },
   {
    "id": "ostfold",
    "name": "Østfold",
    "bbox": [
-    -0.9047,
-    35.4873,
-    11.7473,
+    10.6058,
+    59.0022,
+    11.6728,
     59.736
    ],
-   "count": 1085,
+   "count": 891,
    "file": "ostfold.json"
   }
  ]

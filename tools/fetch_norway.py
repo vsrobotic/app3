@@ -35,7 +35,10 @@ ENDPOINTS = [
 
 QUERY = r'''
 [out:json][timeout:600][maxsize:1073741824];
-area["boundary"="administrative"]["admin_level"="4"]["ref"="{ref}"]->.a;
+// NB: bruk ISO3166-2 (NO-11 osv.), IKKE bare ref="11" – en naken ref
+// matcher admin_level=4-områder i hele verden (algeriske wilayaer,
+// paraguayanske departementer m.m.) og forurenser datasettet.
+area["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"="NO-{ref}"]->.a;
 (
   nwr["leisure"~"^(bowling_alley|disc_golf_course|sports_centre|sports_hall|climbing|ice_rink|miniature_golf|escape_game|horse_riding|water_park|trampoline_park|golf_course|stadium|track|pitch|marina|fitness_centre|dance|amusement_arcade)$"](area.a);
   nwr["sport"](area.a);
